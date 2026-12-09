@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql+psycopg2://wallet:wallet@localhost:5432/wallet
+  TEST_DATABASE_URL: postgresql+psycopg2://wallet:wallet@localhost:5432/wallet
+  JWT_SECRET: ci-only-secret-that-is-at-least-32-characters
+
+jobs:
+  api-tests:
+    name: API + SQL tests (pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wallet, POSTGRES_PASSWORD: wallet, POSTGRES_DB: wallet }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wallet" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - name: Run pytest
+        run: pytest --html=reports/index.html --self-contained-html --junitxml=reports/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pytest-report, path: reports/ }
+
+  postman:
+    name: Postman collection (Newman)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wallet, POSTGRES_PASSWORD: wallet, POSTGRES_DB: wallet }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wallet" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Start API
+        run: |
+          uvicorn app.main:app --port 8000 &
+          timeout 30 bash -c 'until curl -sf localhost:8000/health; do sleep 1; done'
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Run Newman
+        run: npx --yes newman@6 run postman/wallet-qa-lab.postman_collection.json -e postman/local.postman_environment.json --reporters cli,junit --reporter-junit-export reports/newman.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: newman-report, path: reports/ }
+
+  performance-smoke:
+    name: Performance smoke (k6)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: wallet, POSTGRES_PASSWORD: wallet, POSTGRES_DB: wallet }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U wallet" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Start API (2 workers)
+        run: |
+          uvicorn app.main:app --port 8000 --workers 2 &
+          timeout 30 bash -c 'until curl -sf localhost:8000/health; do sleep 1; done'
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6 smoke load test
+        run: |
+          mkdir -p perf/results
+          k6 run -e PROFILE=smoke -e BASE_URL=http://localhost:8000 perf/load-transfer.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: k6-summary, path: perf/results/ }
+
+  publish-report:
+    name: Publish test report to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: api-tests
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pytest-report, path: site }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
