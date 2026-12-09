@@ -1,24 +1,22 @@
 # BUG-004: Daily transfer limit rejects a total of exactly RM5,000.00
 
-| Field | Value |
-|---|---|
-| Severity | Medium: valid transfers are blocked |
-| Priority | Medium |
-| Area | `POST /transfers` |
-| Found by | `tests/test_transfers.py::test_transfer_reaching_exactly_the_daily_limit_is_allowed` |
-| Status | Open (planted on purpose) |
+Valid transfers are blocked.
 
-## Rule
-A user may send **up to and including** RM5,000.00 per day (Malaysia time).
+| Severity | Priority | Endpoint | Status |
+|---|---|---|---|
+| Medium | Medium | `POST /transfers` | Open, planted on purpose |
+
+## Requirement
+A user may send up to and including RM5,000.00 per day (Malaysia time).
 
 ## Steps to reproduce
 1. Fund a wallet with RM6,000.00.
 2. Transfer RM4,000.00, then RM1,000.00 to another user on the same day.
 
-## Expected
+## Expected result
 Both succeed: the day's total is exactly RM5,000.00, which is allowed.
 
-## Actual
+## Actual result
 The second transfer returns `422 DAILY_LIMIT_EXCEEDED`.
 
 ## Root cause
@@ -27,3 +25,6 @@ A classic boundary-value defect: the test at the boundary itself catches it; tes
 
 ## Suggested fix
 Change `>=` to `>`. Keep both boundary tests (RM5,000.00 allowed, RM5,000.01 rejected).
+
+## Caught by
+`tests/test_transfers.py::test_transfer_reaching_exactly_the_daily_limit_is_allowed`, marked `xfail(strict=True)` until the bug is fixed.

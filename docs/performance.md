@@ -10,9 +10,12 @@
 Each user journey sends RM1.00 to another user and then reads the wallet balance.
 
 ## How to read a stress result
-- **Breaking point:** the step where p95 latency climbs sharply or errors appear while requests per second stop growing.
-- **Likely bottlenecks for this API:** database connections, row locks on busy wallets, and CPU on the API workers.
-- **Recovery:** after the last step, latency should return to its earlier level. If it does not, something is leaking.
+| Look for | What it means |
+|---|---|
+| p95 latency climbs sharply or errors appear while requests per second stop growing | That step is the breaking point |
+| Latency does not return to its earlier level after the last step | Something is leaking (connections, memory, locks) |
+
+Likely bottlenecks for this API: database connections, row locks on busy wallets, and CPU on the API workers.
 
 ## Results log
 Record each run you do here, with the date, machine and numbers.

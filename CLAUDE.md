@@ -15,7 +15,9 @@ all in GitHub Actions.
 3. Money is always `Decimal` with 2 decimal places. Never use float for amounts.
 4. Every new feature or rule gets: positive tests, negative and boundary tests, and a SQL integrity check where money moves.
 5. Keep numbers in README.md true: test count, assertion count, results. Re-run before changing them.
-6. Do not invent results in docs/performance.md or docs/ai-assisted-test-design.md: those record Yazid's real runs and examples.
+6. Bug reports keep their layout: `# BUG-00X: title`, a one-line impact, then the `| Severity | Priority | Endpoint | Status |`
+   table. `scripts/build_site.py` reads them to build the results page.
+7. Do not invent results in docs/performance.md or docs/ai-assisted-test-design.md: those record Yazid's real runs and examples.
 
 ## Commands
 ```bash
@@ -32,6 +34,7 @@ app/            FastAPI app (routers/: auth, wallets, transfers, remittance, tra
 tests/          pytest: auth, wallet, transfers, remittance, data integrity (SQL)
 postman/        collection + local environment
 perf/           k6 load and stress scripts
+scripts/        build_site.py: builds the GitHub Pages results page from CI artifacts
 docs/           test strategy, test plan, performance log, AI-assisted test design, bugs/
 .github/        CI workflow
 ```

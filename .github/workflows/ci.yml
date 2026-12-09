@@ -92,14 +92,20 @@ jobs:
 
   publish-report:
     name: Publish test report to GitHub Pages
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: api-tests
+    # Runs even if a suite fails, so the page always shows the real result of this run.
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [api-tests, postman, performance-smoke]
     runs-on: ubuntu-latest
-    permissions: { pages: write, id-token: write }
+    permissions: { contents: read, pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - uses: actions/download-artifact@v4
-        with: { name: pytest-report, path: site }
+        with: { path: artifacts }
+      - name: Build summary page
+        run: python scripts/build_site.py --artifacts artifacts --out site
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: deploy
