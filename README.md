@@ -1,13 +1,15 @@
 # Wallet QA Lab
 
 [![CI](https://github.com/yazidmuhd/ewallet-qa-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/yazidmuhd/ewallet-qa-lab/actions/workflows/ci.yml)
+[![Latest test results](https://img.shields.io/badge/Latest_test_results-view-0b5d3b)](https://yazidmuhd.github.io/ewallet-qa-lab/)
+
+> **[View the latest test results →](https://yazidmuhd.github.io/ewallet-qa-lab/)**
+> Bugs caught, pass counts, load test timings and the full pytest report, rebuilt by CI on every push.
 
 An e-wallet API with four bugs planted on purpose, and a test suite that catches every one of them before release.
 
 I built this to practise the testing work fintech teams do every day: API testing, database verification,
 performance testing and clear defect reporting, on a system where money has to be exactly right.
-
-Latest results, rebuilt by CI on every push: https://yazidmuhd.github.io/ewallet-qa-lab/
 
 ## Bugs the suite catches
 
